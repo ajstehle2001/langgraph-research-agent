@@ -34,6 +34,7 @@ unaffected as long as the tool contract holds.
   agent's langgraph/langchain stack.
 - **Config by URL.** `COT_MCP_URL` and `SEC_MCP_URL` come from `.env`.
 - **Tools discovered at startup** from whatever servers are reachable.
+- **Context engineering as a design surface.** A middleware layer (prune stale tool results + summarize long loops) curates what reaches the model's context window instead of letting raw output accumulate — guarding against context rot and lost-in-the-middle.
 
 ## Quick start
 
