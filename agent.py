@@ -1,13 +1,19 @@
 """Capstone: a LangGraph agent answering research questions by orchestrating
 two MCP services — CFTC COT positioning (:8000) and SEC-filing GraphRAG (:8001).
-The agent never imports either service; it consumes them over MCP."""
+The agent never imports either service; it consumes them over MCP.
+
+Context engineering is an explicit design surface here: a middleware layer
+curates what reaches the model's context window — pruning stale tool results
+and summarizing a long loop — instead of letting raw output accumulate."""
 import asyncio
 import os
 import sys
 
+from langchain.agents import create_agent
+from langchain.agents.middleware import (
+    ContextEditingMiddleware, SummarizationMiddleware)
 from langchain_anthropic import ChatAnthropic
 from langchain_mcp_adapters.client import MultiServerMCPClient
-from langchain.agents import create_agent
 
 
 def load_env(path=".env"):
@@ -55,7 +61,17 @@ async def main():
     llm = ChatAnthropic(
         model=os.environ.get("ANTHROPIC_MODEL", "claude-haiku-5-5"),
         max_tokens=1500)
-    agent = create_agent(model=llm, tools=tools)
+
+    # Context-engineering layer: keep the model's working memory lean.
+    #  - prune stale tool results once used (guards against context rot)
+    #  - summarize older turns past ~8k tokens, keep the last 6 messages
+    context_layer = [
+        ContextEditingMiddleware(),
+        SummarizationMiddleware(
+            model=llm, trigger=("tokens", 8000), keep=("messages", 6)),
+    ]
+
+    agent = create_agent(model=llm, tools=tools, middleware=context_layer)
 
     question = " ".join(sys.argv[1:]).strip() or DEFAULT_Q
     print("\nQ:", question, "\n")
