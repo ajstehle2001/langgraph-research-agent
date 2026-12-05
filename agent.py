@@ -19,6 +19,17 @@ def load_env(path=".env"):
                 os.environ.setdefault(k.strip(), v.strip())
 
 
+def extract_text(message) -> str:
+    """Pull plain text from an AI message whose content may be a list of
+    typed blocks (text/thinking) rather than a string."""
+    content = message.content
+    if isinstance(content, str):
+        return content
+    parts = [b["text"] for b in content
+             if isinstance(b, dict) and b.get("type") == "text"]
+    return "\n".join(parts).strip()
+
+
 DEFAULT_Q = (
     "Summarize Hershey's cocoa exposure from its SEC filing, then report the "
     "latest CFTC managed-money positioning in cocoa futures. Combine both "
@@ -49,7 +60,7 @@ async def main():
     question = " ".join(sys.argv[1:]).strip() or DEFAULT_Q
     print("\nQ:", question, "\n")
     result = await agent.ainvoke({"messages": [("user", question)]})
-    print("A:", result["messages"][-1].content)
+    print("A:", extract_text(result["messages"][-1]))
 
 
 if __name__ == "__main__":
