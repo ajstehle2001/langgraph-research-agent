@@ -7,7 +7,7 @@ import sys
 
 from langchain_anthropic import ChatAnthropic
 from langchain_mcp_adapters.client import MultiServerMCPClient
-from langgraph.prebuilt import create_react_agent
+from langchain.agents import create_agent
 
 
 def load_env(path=".env"):
@@ -55,7 +55,7 @@ async def main():
     llm = ChatAnthropic(
         model=os.environ.get("ANTHROPIC_MODEL", "claude-haiku-5-5"),
         max_tokens=1500)
-    agent = create_react_agent(llm, tools)
+    agent = create_agent(model=llm, tools=tools)
 
     question = " ".join(sys.argv[1:]).strip() or DEFAULT_Q
     print("\nQ:", question, "\n")
